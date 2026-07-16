@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GHIN Handicap Tester</title>
+  <style>
+    :root {
+      --bg: #0f1720;
+      --panel: #17212b;
+      --panel-2: #1e2b38;
+      --border: #2b3a48;
+      --text: #e6edf3;
+      --muted: #90a4b7;
+      --accent: #2ec76a;
+      --accent-2: #3d9cff;
+      --danger: #ff6b6b;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 22px 20px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #16222e, #0f1720);
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    header code { color: var(--accent-2); }
+    main { max-width: 960px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 15px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent-2); }
+    .grid { display: grid; gap: 12px; }
+    .grid.cols-2 { grid-template-columns: 1fr 1fr; }
+    .grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 640px) { .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; } }
+    .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #06210f;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+    button:disabled { opacity: .5; cursor: default; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .tab.active { color: var(--text); border-color: var(--accent-2); background: var(--panel-2); }
+    .hidden { display: none !important; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .status-ok { color: var(--accent); }
+    .error {
+      background: rgba(255,107,107,.12); border: 1px solid var(--danger);
+      color: #ffd0d0; padding: 12px 14px; border-radius: 8px; font-size: 14px;
+    }
+    .spinner { color: var(--muted); font-size: 14px; }
+
+    /* Handicap headline */
+    .hi-hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .hi-badge {
+      background: linear-gradient(135deg, #14351f, #0f1720);
+      border: 1px solid var(--accent); border-radius: 14px;
+      padding: 16px 26px; text-align: center; min-width: 150px;
+    }
+    .hi-badge .val { font-size: 42px; font-weight: 800; color: var(--accent); line-height: 1; }
+    .hi-badge .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-top: 6px; }
+    .hi-name { font-size: 22px; font-weight: 700; }
+    .hi-sub { color: var(--muted); font-size: 14px; }
+
+    .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 20px; margin-top: 16px; }
+    .kv .k { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+    .kv .v { font-size: 15px; word-break: break-word; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: .5px; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--panel-2); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--panel-2); border: 1px solid var(--border); }
+    .pill.active { color: var(--accent); border-color: var(--accent); }
+    details { margin-top: 16px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+    pre {
+      background: #0b1219; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow: auto; font-size: 12px; color: #b9d0e6; max-height: 380px;
+    }
+    .scores-summary { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; }
+    .scores-summary .box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; }
+    .scores-summary .box .n { font-size: 20px; font-weight: 700; }
+    .scores-summary .box .l { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⛳ GHIN Handicap Tester</h1>
+    <p>Test the <code>n8io/ghin</code> package — fetch a golfer's Handicap Index and profile by GHIN&nbsp;number, or search by name / location.</p>
+  </header>
+
+  <main>
+    <!-- Credentials -->
+    <section class="card">
+      <h2>GHIN Account Credentials</h2>
+      <div class="grid cols-2">
+        <div>
+          <label for="username">Username / Email</label>
+          <input id="username" type="text" autocomplete="username" placeholder="your GHIN login email" />
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="your GHIN password" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <label style="display:flex; align-items:center; gap:8px; margin:0; font-size:13px; color:var(--text);">
+          <input type="checkbox" id="remember" style="width:auto;" checked /> Remember credentials in this browser
+        </label>
+      </div>
+      <p class="hint" id="credHint">These credentials are your own GHIN login. They are sent to this local server only, which calls the GHIN API on your behalf. You can also set <code>GHIN_USERNAME</code> / <code>GHIN_PASSWORD</code> in a <code>.env</code> file and leave these blank.</p>
+    </section>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-tab="lookup">Look up by GHIN #</div>
+      <div class="tab" data-tab="search">Search golfers</div>
+    </div>
+
+    <!-- Lookup tab -->
+    <section class="card" id="tab-lookup">
+      <h2>Find a golfer's handicap by GHIN number</h2>
+      <div class="row">
+        <div style="flex:1; min-width:200px;">
+          <label for="ghin">GHIN Number</label>
+          <input id="ghin" type="text" inputmode="numeric" placeholder="e.g. 1234567" />
+        </div>
+        <button id="lookupBtn">Get Handicap</button>
+      </div>
+      <p class="hint">Returns the Handicap Index plus full profile, club memberships, and (optionally) recent scores.</p>
+    </section>
+
+    <!-- Search tab -->
+    <section class="card hidden" id="tab-search">
+      <h2>Search golfers by name / filters</h2>
+      <div class="grid cols-2">
+        <div>
+          <label for="s_first">First name</label>
+          <input id="s_first" type="text" placeholder="e.g. John" />
+        </div>
+        <div>
+          <label for="s_last">Last name</label>
+          <input id="s_last" type="text" placeholder="e.g. Smith" />
+        </div>
+      </div>
+      <div class="grid cols-4" style="margin-top:12px;">
+        <div>
+          <label for="s_ghin">GHIN # (optional)</label>
+          <input id="s_ghin" type="text" inputmode="numeric" placeholder="exact GHIN" />
+        </div>
+        <div>
+          <label for="s_state">State (code)</label>
+          <input id="s_state" type="text" placeholder="e.g. CA" />
+        </div>
+        <div>
+          <label for="s_country">Country (code)</label>
+          <input id="s_country" type="text" placeholder="e.g. USA" />
+        </div>
+        <div>
+          <label for="s_status">Status</label>
+          <select id="s_status">
+            <option value="">Any</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid cols-4" style="margin-top:12px;">
+        <div>
+          <label for="s_sort">Sort by</label>
+          <select id="s_sort">
+            <option value="">Default</option>
+            <option value="full_name">Name</option>
+            <option value="handicap_index">Handicap Index</option>
+            <option value="state">State</option>
+            <option value="country">Country</option>
+            <option value="status">Status</option>
+          </select>
+        </div>
+        <div>
+          <label for="s_order">Order</label>
+          <select id="s_order">
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </div>
+        <div>
+          <label for="s_page">Page</label>
+          <input id="s_page" type="number" min="1" value="1" />
+        </div>
+        <div>
+          <label for="s_per">Per page</label>
+          <input id="s_per" type="number" min="1" max="100" value="25" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button id="searchBtn">Search</button>
+      </div>
+      <p class="hint">Provide at least one of: name, GHIN #, state, or country. Click a result to load its full handicap details.</p>
+    </section>
+
+    <!-- Output -->
+    <section id="output"></section>
+  </main>
+
+  <script>
+    // ---- credential persistence ---------------------------------------
+    const $ = (id) => document.getElementById(id);
+    const LS_KEY = 'ghin-tester-creds';
+
+    async function loadDefaults() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch {}
+      if (saved.username) $('username').value = saved.username;
+      if (saved.password) $('password').value = saved.password;
+
+      try {
+        const res = await fetch('/api/defaults');
+        const d = await res.json();
+        if (!$('username').value && d.username) $('username').value = d.username;
+        if (d.hasEnvPassword && !$('password').value) {
+          $('credHint').innerHTML =
+            'A password is configured server-side via <code>.env</code>. Leave the password blank to use it, or type one to override.';
+        }
+      } catch {}
+    }
+
+    function persistCreds() {
+      if ($('remember').checked) {
+        localStorage.setItem(LS_KEY, JSON.stringify({
+          username: $('username').value,
+          password: $('password').value,
+        }));
+      } else {
+        localStorage.removeItem(LS_KEY);
+      }
+    }
+
+    function creds() {
+      return { username: $('username').value.trim(), password: $('password').value };
+    }
+
+    // ---- tabs ----------------------------------------------------------
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        const which = tab.dataset.tab;
+        $('tab-lookup').classList.toggle('hidden', which !== 'lookup');
+        $('tab-search').classList.toggle('hidden', which !== 'search');
+      });
+    });
+
+    // ---- rendering helpers --------------------------------------------
+    const out = $('output');
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const show = (html) => { out.innerHTML = html; };
+    const loading = (msg) => show(`<div class="card spinner">${esc(msg)}…</div>`);
+    const errorCard = (msg) => show(`<div class="card"><div class="error">${esc(msg)}</div></div>`);
+
+    function fmtVal(v) {
+      if (v === null || v === undefined || v === '') return '—';
+      if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+      if (v instanceof Object) return esc(JSON.stringify(v));
+      return esc(v);
+    }
+
+    function kvBlock(pairs) {
+      return `<div class="kv">${pairs
+        .map(([k, v]) => `<div><div class="k">${esc(k)}</div><div class="v">${fmtVal(v)}</div></div>`)
+        .join('')}</div>`;
+    }
+
+    function renderLookup(data) {
+      const g = data.golfer || {};
+      const h = data.handicap || {};
+      const hi = h.handicap_index ?? g.handicap_index ?? g.hi_display ?? '—';
+      const name = [g.first_name, g.middle_name, g.last_name].filter(Boolean).join(' ') || 'Unknown golfer';
+
+      const clubs = Array.isArray(h.clubs) ? h.clubs : [];
+      const clubsHtml = clubs.length
+        ? `<table><thead><tr><th>Club</th><th>Association ID</th><th>Active</th></tr></thead><tbody>${clubs
+            .map((c) => `<tr><td>${esc(c.club_name)}</td><td>${fmtVal(c.association_id)}</td><td>${c.active ? '<span class="pill active">Active</span>' : '<span class="pill">Inactive</span>'}</td></tr>`)
+            .join('')}</tbody></table>`
+        : '<p class="hint">No club memberships returned.</p>';
+
+      show(`
+        <div class="card">
+          <div class="hi-hero">
+            <div class="hi-badge">
+              <div class="val">${esc(hi)}</div>
+              <div class="lbl">Handicap Index</div>
+            </div>
+            <div>
+              <div class="hi-name">${esc(name)}</div>
+              <div class="hi-sub">GHIN #${esc(data.ghin)} &nbsp;·&nbsp; ${esc(g.club_name || g.association_name || '')}</div>
+            </div>
+          </div>
+          ${kvBlock([
+            ['GHIN #', data.ghin],
+            ['Status', g.status],
+            ['Gender', g.gender],
+            ['Club', g.club_name],
+            ['Association', g.association_name],
+            ['State', g.state],
+            ['Country', g.country],
+            ['HI display', g.hi_display],
+            ['Low HI', g.low_hi_display],
+            ['Low HI date', g.low_hi_date],
+            ['Revision date', g.rev_date],
+            ['Soft cap', g.soft_cap],
+            ['Hard cap', g.hard_cap],
+            ['Digital profile', g.has_digital_profile],
+          ])}
+        </div>
+        <div class="card">
+          <h2>Club memberships</h2>
+          ${clubsHtml}
+          <div class="row" style="margin-top:14px;">
+            <button class="secondary" id="scoresBtn">Load recent scores</button>
+          </div>
+          <div id="scoresOut"></div>
+        </div>
+        <div class="card">
+          <details>
+            <summary>Raw API response</summary>
+            <pre>${esc(JSON.stringify(data, null, 2))}</pre>
+          </details>
+        </div>
+      `);
+
+      $('scoresBtn').addEventListener('click', () => loadScores(data.ghin));
+    }
+
+    function renderScores(container, data) {
+      const scores = Array.isArray(data.scores) ? data.scores : [];
+      const rows = scores
+        .map((s) => `<tr>
+            <td>${esc((s.played_at || '').toString().slice(0, 10))}</td>
+            <td>${fmtVal(s.adjusted_gross_score)}</td>
+            <td>${fmtVal(s.differential)}</td>
+            <td>${fmtVal(s.course_rating)}</td>
+            <td>${fmtVal(s.slope_rating)}</td>
+            <td>${esc(s.score_type_display_short || s.score_type)}</td>
+          </tr>`)
+        .join('');
+      container.innerHTML = `
+        <div class="scores-summary" style="margin-top:16px;">
+          <div class="box"><div class="n">${fmtVal(data.average)}</div><div class="l">Average</div></div>
+          <div class="box"><div class="n">${fmtVal(data.lowest_score)}</div><div class="l">Lowest</div></div>
+          <div class="box"><div class="n">${fmtVal(data.highest_score)}</div><div class="l">Highest</div></div>
+          <div class="box"><div class="n">${fmtVal(data.total_count)}</div><div class="l">Total scores</div></div>
+        </div>
+        ${scores.length
+          ? `<table><thead><tr><th>Played</th><th>AGS</th><th>Differential</th><th>Course</th><th>Slope</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table>`
+          : '<p class="hint">No scores returned.</p>'}`;
+    }
+
+    function renderSearch(data) {
+      const golfers = data.golfers || [];
+      if (!golfers.length) {
+        show('<div class="card"><p class="hint">No golfers matched those filters.</p></div>');
+        return;
+      }
+      const rows = golfers
+        .map((g) => `<tr data-ghin="${esc(g.ghin)}">
+            <td><strong>${esc([g.first_name, g.last_name].filter(Boolean).join(' '))}</strong></td>
+            <td>${esc(g.ghin)}</td>
+            <td><strong style="color:var(--accent)">${fmtVal(g.hi_display ?? g.handicap_index)}</strong></td>
+            <td>${esc(g.club_name || '—')}</td>
+            <td>${esc([g.state, g.country].filter(Boolean).join(', '))}</td>
+            <td>${g.status === 'Active' ? '<span class="pill active">Active</span>' : `<span class="pill">${esc(g.status)}</span>`}</td>
+          </tr>`)
+        .join('');
+      show(`
+        <div class="card">
+          <h2>${golfers.length} result${golfers.length === 1 ? '' : 's'}</h2>
+          <table>
+            <thead><tr><th>Name</th><th>GHIN #</th><th>Handicap</th><th>Club</th><th>Location</th><th>Status</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <p class="hint">Click any row to load full handicap details.</p>
+        </div>
+        <div class="card">
+          <details><summary>Raw API response</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>
+        </div>
+      `);
+      out.querySelectorAll('tbody tr').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          document.querySelector('.tab[data-tab="lookup"]').click();
+          $('ghin').value = tr.dataset.ghin;
+          doLookup();
+        });
+      });
+    }
+
+    // ---- API calls -----------------------------------------------------
+    async function postJSON(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    async function doLookup() {
+      persistCreds();
+      const ghin = $('ghin').value.trim();
+      if (!ghin) return errorCard('Enter a GHIN number.');
+      loading(`Looking up GHIN #${ghin}`);
+      try {
+        const data = await postJSON('/api/lookup', { ...creds(), ghin });
+        renderLookup(data);
+      } catch (e) {
+        errorCard(e.message);
+      }
+    }
+
+    async function loadScores(ghin) {
+      const btn = $('scoresBtn');
+      const container = $('scoresOut');
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading scores…'; }
+      try {
+        const data = await postJSON('/api/scores', { ...creds(), ghin, limit: 20 });
+        renderScores(container, data);
+      } catch (e) {
+        container.innerHTML = `<div class="error" style="margin-top:14px;">${esc(e.message)}</div>`;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Reload recent scores'; }
+      }
+    }
+
+    async function doSearch() {
+      persistCreds();
+      loading('Searching golfers');
+      try {
+        const filters = {
+          first_name: $('s_first').value,
+          last_name: $('s_last').value,
+          ghin: $('s_ghin').value,
+          state: $('s_state').value,
+          country: $('s_country').value,
+          status: $('s_status').value,
+          sorting_criteria: $('s_sort').value,
+          order: $('s_order').value,
+          page: $('s_page').value,
+          per_page: $('s_per').value,
+        };
+        const data = await postJSON('/api/search', { ...creds(), filters });
+        renderSearch(data);
+      } catch (e) {
+        errorCard(e.message);
+      }
+    }
+
+    // ---- wire up -------------------------------------------------------
+    $('lookupBtn').addEventListener('click', doLookup);
+    $('ghin').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLookup(); });
+    $('searchBtn').addEventListener('click', doSearch);
+    loadDefaults();
+  </script>
+</body>
+</html>

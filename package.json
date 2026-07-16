@@ -1,0 +1,21 @@
+{
+  "name": "ghin-handicap-tester",
+  "version": "1.0.0",
+  "description": "Simple web app to test the n8io/ghin package: look up GHIN handicap and golfer info by GHIN number or by name/filters.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js"
+  },
+  "keywords": [
+    "ghin",
+    "golf",
+    "handicap"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.2.1",
+    "ghin": "^0.7.0"
+  }
+}
