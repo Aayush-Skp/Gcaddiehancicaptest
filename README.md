@@ -48,13 +48,40 @@ Then open <http://localhost:3000>.
 Enter your GHIN username/password on the page (or leave blank to use `.env`),
 type a GHIN number, and click **Get Handicap**.
 
-## How it maps to the `ghin` package
+## Known issues with `ghin` v0.7.0 (important)
 
-| UI action            | `ghin` call                                             |
-| -------------------- | ------------------------------------------------------- |
-| Get Handicap         | `client.handicaps.getOne(ghin)` + `client.golfers.getOne(ghin)` |
-| Load recent scores   | `client.golfers.getScores(ghin, { limit })`             |
-| Search golfers       | `client.golfers.search({ first_name, last_name, ghin, state, country, status, sorting_criteria, order, page, per_page })` |
+While testing, the package turned out to be **broken for a normal (non-admin)
+golfer login**:
+
+1. **`handicaps.getOne(ghin)` → HTTP 404 "AccessDenied".** It calls GHIN's
+   `/search_golfer.json`, which requires a **club/association-admin** account.
+   A regular golfer login is not authorized, so it always 404s. *(This is the
+   404 you were seeing.)*
+2. **`golfers.getOne()` / `golfers.search()` → Zod validation crash** when a
+   golfer's `low_hi` comes back as `"-"` (common for newer golfers). The
+   package's schema only accepts a number or `"NH"`.
+
+So for accounts like this, the package can't return the handicap on its own.
+
+### How this app works around it
+
+The reliable data path is a tiny client in [`lib/ghinDirect.js`](lib/ghinDirect.js)
+that hits the **same** GHIN endpoints and auth flow as the package, but parses
+responses leniently. The correct Handicap Index comes from GHIN's
+`/golfers.json` (`hi_display` / `handicap_index`).
+
+The app **still runs the package methods** on every lookup/search and shows a
+**"Package self-test"** panel (✓/✗ per method) so you can see exactly which
+`ghin` calls work for your account.
+
+| UI action          | Reliable path (`lib/ghinDirect.js`) | Package method also tested |
+| ------------------ | ----------------------------------- | -------------------------- |
+| Get Handicap       | `GET /golfers.json?golfer_id=…`     | `handicaps.getOne`, `golfers.getOne` |
+| Load recent scores | `GET /scores.json?golfer_id=…`      | —                          |
+| Search golfers     | `GET /golfers.json?last_name=…&state=…` | `golfers.search`       |
+
+> **GHIN search note:** searching by name requires a **state or country** too
+> (e.g. `Smith` + `CO`). Searching by exact GHIN # alone works.
 
 The API endpoints live in [`server.js`](server.js); the UI is a single file at
 [`public/index.html`](public/index.html).

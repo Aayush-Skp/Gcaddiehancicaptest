@@ -234,7 +234,7 @@
       <div class="row" style="margin-top:14px;">
         <button id="searchBtn">Search</button>
       </div>
-      <p class="hint">Provide at least one of: name, GHIN #, state, or country. Click a result to load its full handicap details.</p>
+      <p class="hint">Tip: GHIN's name search requires a <strong>state or country</strong> too (e.g. last name <em>Smith</em> + state <em>CO</em>). Searching by exact GHIN # alone also works. Click a result to load its full handicap details.</p>
     </section>
 
     <!-- Output -->
@@ -309,18 +309,28 @@
         .join('')}</div>`;
     }
 
+    function renderDiagnostics(diags) {
+      if (!Array.isArray(diags) || !diags.length) return '';
+      const rows = diags
+        .map((d) => `<tr>
+            <td><code style="color:var(--accent-2)">${esc(d.method)}</code></td>
+            <td>${d.ok ? '<span class="pill active">✓ works</span>' : '<span class="pill" style="color:var(--danger);border-color:var(--danger)">✗ failed</span>'}</td>
+            <td>${d.ok ? '<span class="status-ok">returned data</span>' : `<span style="color:#ffb3b3">${esc(d.error)}</span>`}</td>
+          </tr>`)
+        .join('');
+      return `
+        <div class="card">
+          <h2>Package self-test — n8io/ghin</h2>
+          <p class="hint" style="margin-top:0">Runs the actual package methods so you can see which ones work for this account. Handicap data above comes from a direct call that works regardless.</p>
+          <table><thead><tr><th>Method</th><th>Result</th><th>Detail</th></tr></thead><tbody>${rows}</tbody></table>
+        </div>`;
+    }
+
     function renderLookup(data) {
       const g = data.golfer || {};
       const h = data.handicap || {};
-      const hi = h.handicap_index ?? g.handicap_index ?? g.hi_display ?? '—';
+      const hi = h.handicap_index ?? g.hi_display ?? g.handicap_index ?? '—';
       const name = [g.first_name, g.middle_name, g.last_name].filter(Boolean).join(' ') || 'Unknown golfer';
-
-      const clubs = Array.isArray(h.clubs) ? h.clubs : [];
-      const clubsHtml = clubs.length
-        ? `<table><thead><tr><th>Club</th><th>Association ID</th><th>Active</th></tr></thead><tbody>${clubs
-            .map((c) => `<tr><td>${esc(c.club_name)}</td><td>${fmtVal(c.association_id)}</td><td>${c.active ? '<span class="pill active">Active</span>' : '<span class="pill">Inactive</span>'}</td></tr>`)
-            .join('')}</tbody></table>`
-        : '<p class="hint">No club memberships returned.</p>';
 
       show(`
         <div class="card">
@@ -339,10 +349,11 @@
             ['Status', g.status],
             ['Gender', g.gender],
             ['Club', g.club_name],
+            ['Club ID', g.club_id],
             ['Association', g.association_name],
             ['State', g.state],
             ['Country', g.country],
-            ['HI display', g.hi_display],
+            ['HI value', g.hi_value],
             ['Low HI', g.low_hi_display],
             ['Low HI date', g.low_hi_date],
             ['Revision date', g.rev_date],
@@ -350,18 +361,15 @@
             ['Hard cap', g.hard_cap],
             ['Digital profile', g.has_digital_profile],
           ])}
-        </div>
-        <div class="card">
-          <h2>Club memberships</h2>
-          ${clubsHtml}
-          <div class="row" style="margin-top:14px;">
+          <div class="row" style="margin-top:16px;">
             <button class="secondary" id="scoresBtn">Load recent scores</button>
           </div>
           <div id="scoresOut"></div>
         </div>
+        ${renderDiagnostics(data.packageDiagnostics)}
         <div class="card">
           <details>
-            <summary>Raw API response</summary>
+            <summary>Raw data (golfer record + package results)</summary>
             <pre>${esc(JSON.stringify(data, null, 2))}</pre>
           </details>
         </div>
@@ -375,10 +383,10 @@
       const rows = scores
         .map((s) => `<tr>
             <td>${esc((s.played_at || '').toString().slice(0, 10))}</td>
+            <td>${esc(s.course_name || '—')}</td>
             <td>${fmtVal(s.adjusted_gross_score)}</td>
             <td>${fmtVal(s.differential)}</td>
-            <td>${fmtVal(s.course_rating)}</td>
-            <td>${fmtVal(s.slope_rating)}</td>
+            <td>${fmtVal(s.course_rating)}/${fmtVal(s.slope_rating)}</td>
             <td>${esc(s.score_type_display_short || s.score_type)}</td>
           </tr>`)
         .join('');
@@ -390,7 +398,7 @@
           <div class="box"><div class="n">${fmtVal(data.total_count)}</div><div class="l">Total scores</div></div>
         </div>
         ${scores.length
-          ? `<table><thead><tr><th>Played</th><th>AGS</th><th>Differential</th><th>Course</th><th>Slope</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table>`
+          ? `<table><thead><tr><th>Played</th><th>Course</th><th>AGS</th><th>Differential</th><th>Rating/Slope</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table>`
           : '<p class="hint">No scores returned.</p>'}`;
     }
 
@@ -419,6 +427,7 @@
           </table>
           <p class="hint">Click any row to load full handicap details.</p>
         </div>
+        ${renderDiagnostics(data.packageDiagnostics)}
         <div class="card">
           <details><summary>Raw API response</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>
         </div>
